@@ -1,0 +1,337 @@
+% Biên dịch:  latexmk -xelatex report.tex   (cần XeLaTeX vì có tiếng Việt)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\setmonofont{DejaVu Sans Mono}[Scale=0.85]
+\usepackage{babel}
+\babelprovide[import,main]{vietnamese}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{unicode-math}
+\setmathfont{latinmodern-math.otf}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../results/}}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+\lstset{basicstyle=\ttfamily\small,frame=single,framerule=0.3pt,
+        keywordstyle=\color{blue!60!black},commentstyle=\color{gray},
+        columns=fullflexible,showstringspaces=false}
+
+\newtheorem{theorem}{Định lý}
+\newtheorem{proposition}{Mệnh đề}
+\theoremstyle{definition}
+\newtheorem{definition}{Định nghĩa}
+
+\newcommand{\e}[1]{\cdot 10^{#1}}
+
+\title{\textbf{Tăng số điểm Gauss hay chia nhỏ miền tích phân?}\\[4pt]
+\large Bài tập lớn giữa kỳ — Tính toán khoa học\\
+\normalsize Mục 6.4 \emph{Methods Based on Precision}, M.\,H.~Holmes,
+\emph{Introduction to Scientific Computing and Data Analysis}}
+\author{
+\begin{tabular}{ll}
+Lương Quốc Khánh & 20235754\\
+Nguyễn Bình An & 20225591\\
+Đặng Kim Ngân & 20225751\\
+Nguyễn Minh Quân & 20235814
+\end{tabular}}
+\date{Đại học Bách khoa Hà Nội — 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Với cùng ngân sách 16 lần tính hàm, nhóm so sánh hai cách dùng công thức Gauss:
+tăng số điểm trên toàn đoạn (p-refinement) và chia nhỏ miền rồi dùng ít điểm trên mỗi
+đoạn (h-refinement). Nhóm chứng minh giới hạn precision $2n-1$, tự cài thuật toán
+Golub--Welsch và kiểm chứng trên các kết quả của sách. Với hàm trơn $e^{3x}$, Gauss
+16 điểm cho sai số $1{,}7\e{-14}$, tốt hơn 8 đoạn $\times$ 2 điểm khoảng $10^9$ lần.
+Với $|x-0{,}37|$, lợi thế này biến mất: mọi phương án hội tụ cỡ $N^{-2}$ và chỉ chênh
+nhau 1,25 lần khi lấy trung bình theo vị trí điểm gãy. Đặt điểm chia tại 0,37 cho kết
+quả chính xác chỉ với 2 lần tính hàm.
+\end{abstract}
+
+\section{Dẫn nhập: lưu lượng trong ống tròn}
+
+Với dòng chảy tầng Poiseuille, vận tốc theo bán kính là $v(r) = v_{\max}(1-r^2/R^2)$ và
+lưu lượng là
+\begin{equation}
+Q = \int_0^R 2\pi r\, v_{\max}\Bigl(1 - \frac{r^2}{R^2}\Bigr)\,dr = \frac{\pi v_{\max} R^2}{2}.
+\end{equation}
+Hàm dưới dấu tích phân là đa thức bậc 3 theo $r$, nên Gauss 2 điểm (precision 3) cho
+kết quả đúng chỉ với 2 lần tính hàm (Bảng~\ref{tab:pipe}).
+
+\begin{table}[H]\centering\small
+\caption{Lưu lượng với $R=0{,}05$\,m, $v_{\max}=2$\,m/s ($Q = 7{,}854\e{-3}$\,m$^3$/s).}
+\label{tab:pipe}
+\begin{tabular}{lcc}\toprule
+Phương pháp & Số lần tính hàm & Sai số tương đối\\\midrule
+Trung điểm & 1 & 50\%\\
+Hình thang & 2 & 100\% (hai mút đều bằng 0)\\
+Gauss 2 điểm & 2 & $4\e{-16}$\\
+Simpson & 3 & 0\\\bottomrule
+\end{tabular}
+\end{table}
+
+Ví dụ này đặt ra câu hỏi chính của bài: khi hàm không phải đa thức, nên tiêu một ngân
+sách cố định số lần tính hàm như thế nào?
+
+\section{Cơ sở toán học}
+
+\subsection{Precision}
+
+\begin{definition}[Định nghĩa 6.1 của sách]
+Công thức $\int_a^b f\,dx \approx \sum_{j=1}^{n} w_j f(z_j)$ có \emph{precision} $m$ nếu
+$m$ là số lớn nhất sao cho công thức đúng với mọi hàm $1, x, \dots, x^m$.
+\end{definition}
+
+Trung điểm có precision 1, Simpson có precision 3.
+
+\subsection{Suy ra Gauss 1 và 2 điểm}
+
+Ép công thức đúng với $x^0, x^1, \dots$ cho đến khi hết ẩn. Trên $[-1,1]$:
+\begin{itemize}
+\item \textbf{1 điểm:} $w_1=2$, $z_1=0$; với $x^2$ thì $2/3 \ne 0$. Đây là quy tắc trung điểm, precision 1.
+\item \textbf{2 điểm:} giả sử nút $\pm q$. Từ $1$ và $x$: $w_1=w_2=1$. Từ $x^2$: $2q^2 = 2/3$,
+  nên $q = 1/\sqrt3$. Với $x^3$ hai vế bằng 0; với $x^4$: $2/5 \ne 2/9$. Precision 3.
+\end{itemize}
+Trên đoạn con $[x_i, x_i+h]$ ta được công thức (6.32)--(6.33) của sách: nút
+$x_i + h/2 \pm h/(2\sqrt3)$, trọng số $h/2$. Nhóm giải lại hệ phi tuyến bốn ẩn bằng
+SymPy \emph{không cần giả thiết đối xứng} và thu đúng nghiệm này.
+
+\subsection{Giới hạn precision $2n-1$}
+
+\begin{proposition}
+Không công thức $n$ điểm nào có precision lớn hơn $2n-1$.
+\end{proposition}
+\begin{proof}
+Với $n$ nút bất kỳ $z_1,\dots,z_n$, xét đa thức bậc $2n$
+\[ p(x) = \prod_{i=1}^n (x-z_i)^2. \]
+Công thức cầu phương trả về $\sum_j w_j p(z_j) = 0$, còn $\int_a^b p\,dx > 0$ vì $p \ge 0$
+và chỉ triệt tiêu tại $n$ điểm. Vậy công thức sai với một đa thức bậc $2n$.
+\end{proof}
+
+Kiểm tra số với $n=8$ và nút Gauss: công thức cho $\approx 5\e{-15}$ (sai số làm tròn)
+trong khi tích phân thật là $4{,}65\e{-5}$.
+
+\paragraph{Gauss đạt đúng $2n-1$ (phác thảo).}
+Chọn nút là nghiệm của đa thức Legendre $P_n$. Với đa thức $f$ bậc $\le 2n-1$, viết
+$f = qP_n + r$ với $\deg q, \deg r < n$. Do tính trực giao, $\int_{-1}^1 qP_n\,dx = 0$;
+công thức cũng cho 0 vì $P_n(z_j)=0$. Phần $r$ được tính đúng nhờ trọng số nội suy.
+
+\subsection{Công thức sai số}
+
+\begin{theorem}[Định lý 6.5 của sách]
+Nếu $f \in C^{2n}[x_i,x_{i+1}]$ thì sai số của công thức Gauss $n$ điểm trên đoạn độ dài $h$ là
+\begin{equation}\label{eq:err}
+E_G = K h^{2n+1} f^{(2n)}(\eta), \qquad K = \frac{(n!)^4}{(2n+1)\,[(2n)!]^3}.
+\end{equation}
+\end{theorem}
+
+Hai hệ quả:
+\begin{enumerate}
+\item \textbf{h-refinement:} $n$ điểm trên mỗi đoạn con cho sai số tổng $O(h^{2n})$, tức
+  $O(N^{-2n})$ theo ngân sách $N$.
+\item \textbf{p-refinement:} trên toàn đoạn, sách đưa \eqref{eq:err} về dạng (6.39)--(6.40)
+  với $R = (b-a)e/(8n)$; khi $R<1$ sai số giảm theo hàm mũ, \emph{miễn là} $f^{(2n)}$
+  không tăng quá nhanh. Định lý chỉ áp dụng khi $f\in C^{2n}$, điều mà $|x-0{,}37|$ không thỏa.
+\end{enumerate}
+
+\paragraph{Kiểm chứng hằng số.} SymPy cho sai số Gauss 2 điểm với $x^4$ trên $[0,h]$ là
+$h^5/180$; chia cho $4!$ được $K=1/4320$, khớp Định lý 6.5--6.6 (1 điểm: $K=1/24$).
+So sánh công bằng theo số lần tính hàm (bước $2h$) cho $16/4320 = 1/270$ so với $1/90$
+của Simpson: Gauss 2 điểm chỉ tốt hơn khoảng 3 lần.
+
+\paragraph{Kiểm chứng biên sai số.} Với $e^{3x}$ trên $[0,1]$, $3^{2n} \le f^{(2n)} \le 3^{2n}e^3$,
+nên sai số phải nằm trong $[K\,3^{2n},\,K\,3^{2n}e^3]$ (Bảng~\ref{tab:bound}).
+
+\begin{table}[H]\centering\small
+\caption{Sai số Gauss $n$ điểm trên $[0,1]$ với $e^{3x}$ và khoảng dự đoán từ Định lý 6.5.}
+\label{tab:bound}
+\begin{tabular}{cccc}\toprule
+$n$ & Sai số thật & Cận dưới & Cận trên\\\midrule
+2 & $9{,}18\e{-2}$ & $1{,}87\e{-2}$ & $3{,}77\e{-1}$\\
+4 & $1{,}75\e{-5}$ & $3{,}69\e{-6}$ & $7{,}41\e{-5}$\\
+6 & $4{,}66\e{-10}$ & $1{,}00\e{-10}$ & $2{,}01\e{-9}$\\
+8 & $1{,}78\e{-15}$ & $7{,}31\e{-16}$ & $1{,}47\e{-14}$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Thuật toán Golub--Welsch}
+
+Thay vì giải hệ phi tuyến $2n$ ẩn, việc tìm nút được đưa về bài toán trị riêng
+(mục 6.4.4 và Bài tập 4.22):
+\begin{enumerate}
+\item Lập ma trận đối xứng ba đường chéo $J\in\mathbb{R}^{n\times n}$ với đường chéo chính bằng 0
+  và đường chéo phụ $c_i = i/\sqrt{(2i-1)(2i+1)}$, $i=1,\dots,n-1$.
+\item Trị riêng $\lambda_j$ của $J$ là nút trên $[-1,1]$.
+\item Trọng số $w_j = 2\,(v_j)_1^2$, với $v_j$ là vectơ riêng chuẩn hóa.
+\item Đổi sang $[a,b]$: $z_j = \frac{a+b}{2} + \frac{b-a}{2}\lambda_j$, trọng số nhân $\frac{b-a}{2}$.
+\end{enumerate}
+Bản PDF của sách hiển thị $c_i$ bị mất dấu căn; với $n=2$, $c_1 = 1/\sqrt3$ cho đúng nút $\pm 1/\sqrt3$.
+
+\begin{lstlisting}[language=Python]
+def golub_welsch(n):
+    if n == 1:
+        return np.array([0.0]), np.array([2.0])
+    i = np.arange(1, n)
+    c = i / np.sqrt((2*i - 1) * (2*i + 1))
+    J = np.diag(c, 1) + np.diag(c, -1)
+    lam, V = np.linalg.eigh(J)          # J doi xung
+    return lam, 2.0 * V[0, :]**2
+\end{lstlisting}
+
+\begin{table}[H]\centering\small
+\caption{So sánh với \texttt{numpy.polynomial.legendre.leggauss} và precision đo theo Định nghĩa 6.1.}
+\begin{tabular}{ccccc}\toprule
+$n$ & Sai khác nút & Sai khác trọng số & Precision đo được & $2n-1$\\\midrule
+1 & 0 & 0 & 1 & 1\\
+2 & $1{,}1\e{-16}$ & $2{,}2\e{-16}$ & 3 & 3\\
+4 & $1{,}1\e{-16}$ & $5{,}6\e{-16}$ & 7 & 7\\
+8 & $3{,}1\e{-16}$ & $6{,}7\e{-16}$ & 15 & 15\\
+16 & $5{,}6\e{-16}$ & $9{,}7\e{-16}$ & 31 & 31\\\bottomrule
+\end{tabular}
+\end{table}
+
+Với $n \ge 32$ phép đo precision không còn tin cậy: sai số thật với $x^{2n}$ giảm cỡ
+$4^{-n}$, dưới ngưỡng $10^{-11}$. Nhóm tái hiện được Ví dụ 1 mục 6.4.3
+($I_{2G} = 6{,}3549$) và Bảng 6.6 đến 3 chữ số với $n=1..7$.
+
+\section{Thí nghiệm: ngân sách 16 lần tính hàm}
+
+\subsection{Kết quả}
+
+\begin{table}[H]\centering\small
+\caption{Sai số tuyệt đối với 16 lần tính hàm trên $[0,1]$.}
+\label{tab:budget}
+\begin{tabular}{llcc}\toprule
+Phương án & Điểm $\times$ đoạn & $\int e^{3x}$ & $\int |x-0{,}37|$\\\midrule
+A & $16\times1$ & $1{,}7\e{-14}$ & $5{,}1\e{-4}$\\
+  & $8\times2$  & $4{,}4\e{-15}$ & $2{,}4\e{-4}$\\
+B & $4\times4$  & $3{,}5\e{-10}$ & $6{,}4\e{-4}$\\
+C & $2\times8$  & $2{,}9\e{-5}$  & $2{,}5\e{-5}$\\
+  & $1\times16$ & $9{,}3\e{-3}$  & $2{,}5\e{-5}$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig1_budget_sweep.png}
+\caption{Sai số theo số lần tính hàm. Trái: $e^{3x}$. Phải: $|x-0{,}37|$. Đường chấm dọc: ngân sách 16.}
+\label{fig:sweep}
+\end{figure}
+
+\subsection{Hàm trơn}
+
+Khi chia nhỏ với 1, 2, 4 điểm mỗi đoạn, độ dốc log--log đo được là $-2{,}00$; $-4{,}00$;
+$-8{,}03$, khớp $O(N^{-2n})$. Gauss toàn đoạn giảm theo hàm mũ và chạm mức làm tròn máy
+($\sim10^{-15}$) từ $N=8$ (Hình~\ref{fig:sweep}, trái).
+
+\subsection{Hàm có điểm gãy}
+
+Với $|x-0{,}37|$, mọi đường chồng lên nhau và nhấp nhô, độ dốc khoảng $-2$
+(Hình~\ref{fig:sweep}, phải). Nguyên nhân:
+\begin{itemize}
+\item Trên mọi đoạn con không chứa 0,37, hàm tuyến tính nên Gauss tính đúng; toàn bộ sai số
+  nằm ở đoạn con chứa điểm gãy.
+\item Nếu mọi nút của đoạn đó nằm cùng một phía của 0,37, sai số bằng đúng $d^2$, với $d$ là
+  khoảng cách từ 0,37 đến mép đoạn ở phía không có nút.
+\item Phương án C có đoạn $[0{,}25;\,0{,}375]$ với hai nút $0{,}276$ và $0{,}349$ đều bên trái
+  0,37, nên sai số $=(0{,}375-0{,}37)^2 = 2{,}5\e{-5}$. C thắng tại $c=0{,}37$ chỉ vì 0,37 sát mép $3/8$.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\linewidth]{fig3_kink_location.png}
+\caption{Sai số (16 lần tính hàm) khi dịch điểm gãy $c$ của $|x-c|$. Đường chấm: $c = 0{,}37$.}
+\label{fig:kink}
+\end{figure}
+
+Lấy trung bình trên 2000 vị trí $c$ ngẫu nhiên đều trên $(0,1)$ (Bảng~\ref{tab:avg},
+Hình~\ref{fig:avg}), các phương án chỉ chênh nhau 1,25 lần. Điểm gãy \emph{xóa lợi thế} của
+Gauss nhiều điểm, chứ không khiến chia nhỏ thắng rõ rệt.
+
+\begin{table}[H]\centering\small
+\caption{Sai số của $\int_0^1|x-c|\,dx$ với 16 lần tính hàm, theo 2000 giá trị $c$.}
+\label{tab:avg}
+\begin{tabular}{lccc}\toprule
+Phương án & Trung bình & Trung vị & Lớn nhất\\\midrule
+A: $16\times1$ & $3{,}9\e{-4}$ & $3{,}4\e{-4}$ & $1{,}5\e{-3}$\\
+$8\times2$     & $3{,}7\e{-4}$ & $3{,}3\e{-4}$ & $1{,}4\e{-3}$\\
+B: $4\times4$  & $3{,}5\e{-4}$ & $3{,}1\e{-4}$ & $1{,}1\e{-3}$\\
+C: $2\times8$  & $3{,}1\e{-4}$ & $3{,}1\e{-4}$ & $7{,}0\e{-4}$\\
+$1\times16$    & $3{,}2\e{-4}$ & $2{,}4\e{-4}$ & $9{,}7\e{-4}$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.7\linewidth]{fig4_kink_average.png}
+\caption{Sai số trung bình theo $c$: mọi chiến lược nằm trên cùng đường $N^{-2}$.}
+\label{fig:avg}
+\end{figure}
+
+\subsection{Đặt điểm chia tại chỗ gãy}
+
+Chia $[0,1]$ thành $[0;\,0{,}37]$ và $[0{,}37;\,1]$: trên mỗi phần hàm tuyến tính, nên ngay cả
+trung điểm cũng tính đúng.
+
+\begin{table}[H]\centering\small
+\caption{Hiệu quả của việc đặt điểm chia tại điểm gãy.}
+\begin{tabular}{lcc}\toprule
+Cách làm & Số lần tính hàm & Sai số\\\midrule
+Tốt nhất trong 5 phương án chia đều & 16 & $2{,}5\e{-5}$\\
+Trung điểm trên mỗi bên & \textbf{2} & \textbf{0}\\
+Gauss 8 điểm trên mỗi bên & 16 & $1{,}7\e{-16}$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Mở rộng}
+
+\begin{table}[H]\centering\small
+\caption{Vị trí chỗ kém trơn quyết định phương án thắng (độ dốc đo trên $N=16..128$).}
+\begin{tabular}{p{3.1cm}p{3.4cm}p{4.2cm}p{3.3cm}}\toprule
+Hàm & Đặc điểm & Phương án thắng & Độ dốc\\\midrule
+$e^{3x}$, $[0,1]$ & Trơn mọi cấp & Tăng số điểm & Mũ\\
+$1/(1+25x^2)$, $[-1,1]$ & Cực gần trục thực ($\pm i/5$) & Chia nhỏ khi $N\lesssim30$, tăng số điểm khi $N$ lớn & Gauss toàn đoạn $\approx-16{,}5$\\
+$\sqrt{x}$, $[0,1]$ & Đạo hàm vô hạn tại mút & Tăng số điểm & $\approx-3{,}0$ so với $\approx-1{,}5$\\
+$|x-c|$, $[0,1]$ & Gãy bên trong & Không ai (trừ khi chia tại $c$) & $\approx-2$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig2_extra_functions.png}
+\caption{Hàm Runge (trái) và $\sqrt{x}$ (phải). Nút Gauss dồn dày về hai mút nên xử lý kỳ dị tại mút tốt hơn lưới đều.}
+\end{figure}
+
+\section{Kết luận}
+
+\begin{enumerate}
+\item \textbf{Hàm trơn:} dùng Gauss nhiều điểm trên toàn đoạn; với cùng 16 lần tính hàm,
+  sai số nhỏ hơn cách $8\times2$ khoảng $10^9$ lần.
+\item \textbf{Điểm gãy bên trong:} không cách chia đều nào thắng rõ; sai số dồn ở đoạn chứa
+  điểm gãy và giảm cỡ $N^{-2}$.
+\item \textbf{Biết chỗ gãy:} đặt ranh giới đoạn con tại đó; 2 lần tính hàm là đủ cho $|x-0{,}37|$.
+\item \textbf{Không biết chỗ gãy:} cần cầu phương thích nghi (mục 6.6, ngoài phạm vi bài).
+\end{enumerate}
+
+\paragraph{Giới hạn.} Bài chỉ xét Gauss--Legendre với đoạn con bằng nhau, chưa so sánh với
+Clenshaw--Curtis, và đánh giá trên 4 hàm thử nên kết luận mang tính minh họa.
+
+\paragraph{Mã nguồn.} \url{https://github.com/QuocKhanhLuong/ScientificComputing}
+
+\begin{thebibliography}{9}
+\bibitem{holmes} M.\,H.~Holmes, \emph{Introduction to Scientific Computing and Data Analysis}, Springer, 2016.
+\bibitem{gw} G.\,H.~Golub, J.\,H.~Welsch, Calculation of Gauss quadrature rules,
+  \emph{Mathematics of Computation} 23(106), 1969, 221--230.
+\bibitem{trefethen} L.\,N.~Trefethen, Is Gauss quadrature better than Clenshaw--Curtis?,
+  \emph{SIAM Review} 50(1), 2008, 67--87.
+\end{thebibliography}
+
+\end{document}

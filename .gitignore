@@ -2,3 +2,11 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+report/*.aux
+report/*.log
+report/*.fls
+report/*.fdb_latexmk
+report/*.xdv
+report/*.out
+report/*.toc
+report/build.log
