@@ -1,0 +1,95 @@
+========================================================================
+0. Intro -- Poiseuille pipe flow  Q = int_0^R 2*pi*r*v(r) dr,  v = vmax(1 - r^2/R^2)
+   exact Q = 7.8539816340e-03 m^3/s
+   midpoint (1 eval)      Q = 1.1780972451e-02   rel.err = 5.00e-01
+   trapezoid (2 evals)    Q = 0.0000000000e+00   rel.err = 1.00e+00
+   Gauss 2-pt (2 evals)   Q = 7.8539816340e-03   rel.err = 4.42e-16
+   Simpson (3 evals)      Q = 7.8539816340e-03   rel.err = 0.00e+00
+========================================================================
+1. Golub-Welsch validation
+   n   max|z - leggauss|   max|w - leggauss|   |sum w - 2|   precision (expected 2n-1)
+    1   0.00e+00           0.00e+00           0.0e+00         1 (1)
+    2   1.11e-16           2.22e-16           4.4e-16         3 (3)
+    3   1.11e-16           3.33e-16           6.7e-16         5 (5)
+    4   1.11e-16           5.55e-16           4.4e-16         7 (7)
+    5   1.11e-16           5.55e-16           4.4e-16         9 (9)
+    8   3.05e-16           6.66e-16           8.9e-16        15 (15)
+   16   5.55e-16           9.71e-16           3.1e-15        31 (31)
+   32   4.44e-16           8.05e-16           2.2e-15        93 (63)
+   64   3.33e-16           2.24e-15           2.2e-15       200 (127)
+   (precision for large n is limited by floating point: x^k for large k is ill-conditioned)
+   precision check on [0,1] (as in Table 6.5), n = 1..6: [1, 3, 5, 7, 9, 11]
+========================================================================
+2. Reproducing Section 6.4 results for int_0^1 e^{3x} dx
+   Example 1: composite 2-pt, 2 subintervals  I2G = 6.3549   (book: 6.3549)
+   Table 6.6:  l   E_G (ours)    E_S (ours, l evals)
+              1   1.88e+00      
+              2   9.18e-02      
+              3   1.74e-03      1.40e-01
+              4   1.75e-05      
+              5   1.09e-07      1.05e-02
+              6   4.66e-10      
+              7   1.44e-12      2.14e-03
+              8   1.78e-15      
+              9   1.78e-15      6.87e-04
+========================================================================
+3. Budget = 16 function evaluations on [0,1]
+   plan points x subintervals    error e^{3x}   error |x-0.37|
+   A    16 x 1                       1.69e-14         5.14e-04
+   -    8 x 2                        4.44e-15         2.35e-04
+   B    4 x 4                        3.51e-10         6.40e-04
+   C    2 x 8                        2.90e-05         2.50e-05
+   -    1 x 16                       9.31e-03         2.50e-05
+   breakpoint at 0.37 (knowing where the kink is):
+      1-pt rule on [0,0.37] and [0.37,1]: evals =  2   error = 0.00e+00
+      2-pt rule on [0,0.37] and [0.37,1]: evals =  4   error = 0.00e+00
+      8-pt rule on [0,0.37] and [0.37,1]: evals = 16   error = 1.67e-16
+========================================================================
+4. Observed convergence rates  (error ~ N^slope, fitted on 16 <= N <= 128)
+   theory for smooth f with l points/sub: error = O(h^{2l}) = O(N^{-2l})
+   e^{3x}:
+      h-refine, 1 pt/sub     slope =  -2.00   error@N=16: 9.31e-03   error@N=128: 1.46e-04
+      h-refine, 2 pt/sub     slope =  -4.00   error@N=16: 2.90e-05   error@N=128: 7.11e-09
+      h-refine, 4 pt/sub     slope =  -8.03   error@N=16: 3.51e-10   error@N=128: 2.66e-15
+      h-refine, 8 pt/sub     slope =    nan   error@N=16: 4.44e-15   error@N=128: 2.66e-15
+      p-refine (1 sub)       slope =  -0.19   error@N=16: 1.69e-14   error@N=128: 1.15e-14
+   |x-0.37|:
+      h-refine, 1 pt/sub     slope =  -1.89   error@N=16: 2.50e-05   error@N=128: 7.91e-06
+      h-refine, 2 pt/sub     slope =  -1.78   error@N=16: 2.50e-05   error@N=128: 1.53e-06
+      h-refine, 4 pt/sub     slope =  -2.61   error@N=16: 6.40e-04   error@N=128: 5.77e-06
+      h-refine, 8 pt/sub     slope =  -2.56   error@N=16: 2.35e-04   error@N=128: 1.22e-06
+      p-refine (1 sub)       slope =  -1.82   error@N=16: 5.14e-04   error@N=128: 3.44e-06
+   1/(1+25x^2):
+      h-refine, 1 pt/sub     slope =  -1.97   error@N=16: 4.17e-05   error@N=128: 1.50e-06
+      h-refine, 2 pt/sub     slope =  -7.90   error@N=16: 1.94e-03   error@N=128: 3.48e-10
+      h-refine, 4 pt/sub     slope =  -9.35   error@N=16: 4.54e-04   error@N=128: 2.49e-12
+      h-refine, 8 pt/sub     slope = -11.28   error@N=16: 3.01e-05   error@N=128: 3.55e-15
+      p-refine (1 sub)       slope = -16.53   error@N=16: 1.78e-03   error@N=128: 4.44e-16
+   sqrt(x):
+      h-refine, 1 pt/sub     slope =  -1.47   error@N=16: 8.70e-04   error@N=128: 4.08e-05
+      h-refine, 2 pt/sub     slope =  -1.50   error@N=16: 3.22e-04   error@N=128: 1.42e-05
+      h-refine, 4 pt/sub     slope =  -1.50   error@N=16: 1.45e-04   error@N=128: 6.41e-06
+      h-refine, 8 pt/sub     slope =  -1.50   error@N=16: 5.97e-05   error@N=128: 2.64e-06
+      p-refine (1 sub)       slope =  -2.97   error@N=16: 2.30e-05   error@N=128: 4.85e-08
+========================================================================
+5. Theorem 6.5 bound on the whole interval for e^{3x}:  |E| <= K_l * 1 * max|f^(2l)| = K_l 3^{2l} e^3
+   l=2: actual = 9.18e-02   bracket from theorem: [1.87e-02, 3.77e-01]   R=(b-a)e/(8l) = 0.170
+   l=4: actual = 1.75e-05   bracket from theorem: [3.69e-06, 7.41e-05]   R=(b-a)e/(8l) = 0.085
+   l=6: actual = 4.66e-10   bracket from theorem: [1.00e-10, 2.01e-09]   R=(b-a)e/(8l) = 0.057
+   l=8: actual = 1.78e-15   bracket from theorem: [7.31e-16, 1.47e-14]   R=(b-a)e/(8l) = 0.042
+========================================================================
+6. Where does the error of |x-0.37| come from? (l=4 points per subinterval)
+   n= 1 subintervals: total err = 6.27e-03, all of it from [0.0000, 1.0000] (100.0%), h = 1.0000
+   n= 2 subintervals: total err = 3.27e-04, all of it from [0.0000, 0.5000] (100.0%), h = 0.5000
+   n= 4 subintervals: total err = 6.40e-04, all of it from [0.2500, 0.5000] (100.0%), h = 0.2500
+   n= 8 subintervals: total err = 2.50e-05, all of it from [0.2500, 0.3750] (100.0%), h = 0.1250
+   n=16 subintervals: total err = 1.06e-05, all of it from [0.3125, 0.3750] (100.0%), h = 0.0625
+========================================================================
+7. Robust version: |x-c| with c uniformly spread over (0,1), 2000 values
+   plan l x n      mean err     median    max err
+   A    16x1       3.89e-04   3.40e-04   1.50e-03
+   -    8x2        3.65e-04   3.26e-04   1.38e-03
+   B    4x4        3.49e-04   3.08e-04   1.14e-03
+   C    2x8        3.13e-04   3.06e-04   6.98e-04
+   -    1x16       3.23e-04   2.44e-04   9.73e-04
+========================================================================
