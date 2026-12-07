@@ -49,7 +49,8 @@ Nguyễn Minh Quân & 20235814
 
 \begin{document}
 \input{cover}
-\maketitle
+\begin{center}{\Large\textbf{Tăng số điểm Gauss hay chia nhỏ miền tích phân?}}\end{center}
+\vspace{-6pt}
 
 \begin{abstract}
 Với cùng ngân sách 16 lần tính hàm, nhóm so sánh hai cách dùng công thức Gauss:
@@ -110,22 +111,7 @@ Trên đoạn con $[x_i, x_i+h]$ ta được công thức (6.32)--(6.33) của s
 $x_i + h/2 \pm h/(2\sqrt3)$, trọng số $h/2$. Nhóm giải lại hệ phi tuyến bốn ẩn bằng
 SymPy \emph{không cần giả thiết đối xứng} và thu đúng nghiệm này.
 
-\paragraph{Hệ phương trình moment đầy đủ.} Trên $[0,h]$ (dời gốc về $x_i$), bốn ẩn
-$w_1,w_2,z_1,z_2$ phải thỏa bốn phương trình, mỗi phương trình ứng với một đơn thức:
-\begin{align*}
-w_1 + w_2 &= h, & w_1 z_1 + w_2 z_2 &= \tfrac{h^2}{2},\\
-w_1 z_1^2 + w_2 z_2^2 &= \tfrac{h^3}{3}, & w_1 z_1^3 + w_2 z_2^3 &= \tfrac{h^4}{4}.
-\end{align*}
-Đây là hệ phi tuyến vì ẩn $z_j$ xuất hiện dưới dạng lũy thừa nhân với ẩn $w_j$. SymPy
-trả về đúng hai nghiệm, chỉ khác nhau ở thứ tự hai nút; nghiệm có $z_1<z_2$ là
-$z_{1,2} = h/2 \mp h/(2\sqrt3)$, $w_1=w_2=h/2$. Thay vào đơn thức tiếp theo $x^4$:
-tích phân thật là $h^5/5$, công thức cho $h^5/5 - h^5/180$, nên sai số đúng bằng $h^5/180$.
-Điều này cho thấy precision bằng 3 chứ không cao hơn, và cũng là cơ sở để tính hằng số
-$K$ ở mục~\ref{sec:err}.
-
-Cách giải trực tiếp này chỉ khả thi với $n$ nhỏ: với $n$ điểm, hệ có $2n$ phương trình
-phi tuyến bậc đến $2n-1$, nghiệm số rất nhạy với điểm xuất phát. Đây là lý do mục~\ref{sec:gw}
-dùng thuật toán Golub--Welsch thay cho giải hệ.
+Thay $x^4$ vào: tích phân thật trên $[0,h]$ là $h^5/5$, công thức cho thiếu đúng $h^5/180$, nên precision bằng 3. Với $n$ lớn, hệ $2n$ phương trình phi tuyến rất khó giải trực tiếp, nên mục~\ref{sec:gw} dùng Golub--Welsch.
 
 \subsection{Giới hạn precision $2n-1$}
 
@@ -149,41 +135,23 @@ công thức cũng cho 0 vì $P_n(z_j)=0$. Phần $r$ được tính đúng nh�
 
 \subsection{Công thức sai số}\label{sec:err}
 
-\begin{theorem}[Định lý 6.5 của sách]
-Nếu $f \in C^{2n}[x_i,x_{i+1}]$ thì sai số của công thức Gauss $n$ điểm trên đoạn độ dài $h$ là
+Định lý 6.5 của sách, viết gọn: nếu $f$ có đạo hàm liên tục đến cấp $2n$ thì Gauss $n$ điểm
+trên một đoạn dài $h$ có sai số
 \begin{equation}\label{eq:err}
-E_G = K h^{2n+1} f^{(2n)}(\eta), \qquad K = \frac{(n!)^4}{(2n+1)\,[(2n)!]^3}.
+E_G = K\, h^{2n+1} f^{(2n)}(\eta), \qquad K \text{ là hằng số chỉ phụ thuộc } n.
 \end{equation}
-\end{theorem}
-
-Hai hệ quả:
-\begin{enumerate}
-\item \textbf{h-refinement:} $n$ điểm trên mỗi đoạn con cho sai số tổng $O(h^{2n})$, tức
-  $O(N^{-2n})$ theo ngân sách $N$.
-\item \textbf{p-refinement:} trên toàn đoạn, sách đưa \eqref{eq:err} về dạng (6.39)--(6.40)
-  với $R = (b-a)e/(8n)$; khi $R<1$ sai số giảm theo hàm mũ, \emph{miễn là} $f^{(2n)}$
-  không tăng quá nhanh. Định lý chỉ áp dụng khi $f\in C^{2n}$, điều mà $|x-0{,}37|$ không thỏa.
-\end{enumerate}
-
-\paragraph{Kiểm chứng hằng số.} SymPy cho sai số Gauss 2 điểm với $x^4$ trên $[0,h]$ là
-$h^5/180$; chia cho $4!$ được $K=1/4320$, khớp Định lý 6.5--6.6 (1 điểm: $K=1/24$).
-So sánh công bằng theo số lần tính hàm (bước $2h$) cho $16/4320 = 1/270$ so với $1/90$
-của Simpson: Gauss 2 điểm chỉ tốt hơn khoảng 3 lần.
-
-\paragraph{Kiểm chứng biên sai số.} Với $e^{3x}$ trên $[0,1]$, $3^{2n} \le f^{(2n)} \le 3^{2n}e^3$,
-nên sai số phải nằm trong $[K\,3^{2n},\,K\,3^{2n}e^3]$ (Bảng~\ref{tab:bound}).
-
-\begin{table}[H]\centering\small
-\caption{Sai số Gauss $n$ điểm trên $[0,1]$ với $e^{3x}$ và khoảng dự đoán từ Định lý 6.5.}
-\label{tab:bound}
-\begin{tabular}{cccc}\toprule
-$n$ & Sai số thật & Cận dưới & Cận trên\\\midrule
-2 & $9{,}18\e{-2}$ & $1{,}87\e{-2}$ & $3{,}77\e{-1}$\\
-4 & $1{,}75\e{-5}$ & $3{,}69\e{-6}$ & $7{,}41\e{-5}$\\
-6 & $4{,}66\e{-10}$ & $1{,}00\e{-10}$ & $2{,}01\e{-9}$\\
-8 & $1{,}78\e{-15}$ & $7{,}31\e{-16}$ & $1{,}47\e{-14}$\\\bottomrule
-\end{tabular}
-\end{table}
+Nói bằng lời: sai số nhỏ khi đoạn ngắn ($h$ nhỏ) \emph{và} đạo hàm cấp cao của $f$ bị chặn.
+Từ đó có hai hệ quả:
+\begin{itemize}
+\item \textbf{Chia nhỏ (h-refinement):} $n$ điểm trên mỗi đoạn con cho sai số tổng cỡ
+  $N^{-2n}$ theo ngân sách $N$.
+\item \textbf{Tăng số điểm (p-refinement):} số mũ $2n$ tăng theo $n$, nên với hàm trơn sai số
+  giảm theo hàm mũ. Định lý không áp dụng khi $f$ không khả vi, như $|x-0{,}37|$.
+\end{itemize}
+Với $n=2$, nhóm kiểm bằng SymPy: sai số với $x^4$ trên $[0,h]$ là $h^5/180$, suy ra
+$K = 1/4320$, khớp sách. Quy về cùng số lần tính hàm, hằng số này là $1/270$ so với $1/90$
+của Simpson, tức Gauss 2 điểm tốt hơn khoảng 3 lần. Với $e^{3x}$, sai số đo được của
+$n=2,4,6,8$ đều nằm trong khoảng mà \eqref{eq:err} dự đoán.
 
 \section{Thuật toán Golub--Welsch}\label{sec:gw}
 
@@ -198,16 +166,7 @@ Thay vì giải hệ phi tuyến $2n$ ẩn, việc tìm nút được đưa về
 \end{enumerate}
 Bản PDF của sách hiển thị $c_i$ bị mất dấu căn; với $n=2$, $c_1 = 1/\sqrt3$ cho đúng nút $\pm 1/\sqrt3$.
 
-\begin{lstlisting}[language=Python]
-def golub_welsch(n):
-    if n == 1:
-        return np.array([0.0]), np.array([2.0])
-    i = np.arange(1, n)
-    c = i / np.sqrt((2*i - 1) * (2*i + 1))
-    J = np.diag(c, 1) + np.diag(c, -1)
-    lam, V = np.linalg.eigh(J)          # J doi xung
-    return lam, 2.0 * V[0, :]**2
-\end{lstlisting}
+Mã đầy đủ ở Phụ lục~A.
 
 \begin{table}[H]\centering\small
 \caption{So sánh với \texttt{numpy.polynomial.legendre.leggauss} và precision đo theo Định nghĩa 6.1.}
@@ -306,16 +265,7 @@ $-8{,}03$, khớp $O(N^{-2n})$. Gauss toàn đoạn giảm theo hàm mũ và ch�
 
 \subsection{Hàm có điểm gãy}
 
-Với $|x-0{,}37|$, mọi đường chồng lên nhau và nhấp nhô, độ dốc khoảng $-2$
-(Hình~\ref{fig:sweep}, phải). Nguyên nhân:
-\begin{itemize}
-\item Trên mọi đoạn con không chứa 0,37, hàm tuyến tính nên Gauss tính đúng; toàn bộ sai số
-  nằm ở đoạn con chứa điểm gãy.
-\item Nếu mọi nút của đoạn đó nằm cùng một phía của 0,37, sai số bằng đúng $d^2$, với $d$ là
-  khoảng cách từ 0,37 đến mép đoạn ở phía không có nút.
-\item Phương án C có đoạn $[0{,}25;\,0{,}375]$ với hai nút $0{,}276$ và $0{,}349$ đều bên trái
-  0,37, nên sai số $=(0{,}375-0{,}37)^2 = 2{,}5\e{-5}$. C thắng tại $c=0{,}37$ chỉ vì 0,37 sát mép $3/8$.
-\end{itemize}
+Với $|x-0{,}37|$, mọi đường chồng lên nhau và nhấp nhô, độ dốc khoảng $-2$ (Hình~\ref{fig:sweep}, phải). Phương án C thắng tại $c=0{,}37$ chỉ vì 0,37 nằm sát mép đoạn $[0{,}25;\,0{,}375]$; mục dưới giải thích vì sao.
 
 \subsection{Phân tích sai số khi hàm có điểm gãy}\label{sec:kinkan}
 
@@ -488,11 +438,6 @@ tự phát hiện: ước lượng sai số trên từng đoạn con và chỉ c
 Đó là cầu phương thích nghi ở mục 6.6 của sách. Phân tích sai số khi hàm có điểm gãy (mục~\ref{sec:kinkan}) cho thấy vì sao cách này
 hiệu quả: sai số tập trung tại vài đoạn con, nên chia đều mọi nơi là lãng phí.
 
-\paragraph{Hướng mở rộng.} Bài chưa so với Clenshaw--Curtis (precision $n-1$ nhưng nút dễ
-tính và lồng nhau, được nhắc cuối mục 6.4.4) và Gauss--Kronrod (cho phép ước lượng sai số mà
-không tốn thêm nhiều lần tính hàm). Cả hai là bước tự nhiên tiếp theo nếu muốn xây dựng một
-bộ cầu phương thích nghi.
-
 \section{Kết luận}
 
 \begin{enumerate}
@@ -561,15 +506,11 @@ def gauss_on_edges(f, edges, n_points):
         evals += n_points
     return total, evals
 
-def composite_gauss(f, a, b, n_points, n_sub):
-    """n_sub doan bang nhau, moi doan n_points diem."""
-    return gauss_on_edges(f, np.linspace(a, b, n_sub + 1), n_points)
-
-# Vi du: phuong an C va cach dat diem chia tai 0,37
+# Vi du: phuong an C (2 diem x 8 doan) va chia tai 0,37
 f = lambda x: np.abs(x - 0.37)
 exact = (0.37**2 + 0.63**2) / 2
-print(abs(composite_gauss(f, 0, 1, 2, 8)[0] - exact))      # 2.5e-05
-print(abs(gauss_on_edges(f, [0, 0.37, 1], 1)[0] - exact))  # 0.0
+print(abs(gauss_on_edges(f, np.linspace(0, 1, 9), 2)[0] - exact))  # 2.5e-05
+print(abs(gauss_on_edges(f, [0, 0.37, 1], 1)[0] - exact))           # 0.0
 \end{lstlisting}
 
 Chạy lại toàn bộ kết quả: \texttt{python3 test\_gauss.py}, \texttt{python3 derive.py},
