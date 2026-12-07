@@ -19,7 +19,7 @@
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 
-\graphicspath{{../results/}}
+\graphicspath{{../results/slides/}{../results/}}
 \setlist{itemsep=2pt,topsep=4pt}
 \captionsetup{font=small,labelfont=bf}
 \lstset{basicstyle=\ttfamily\small,frame=single,framerule=0.3pt,
@@ -108,6 +108,23 @@ Trên đoạn con $[x_i, x_i+h]$ ta được công thức (6.32)--(6.33) của s
 $x_i + h/2 \pm h/(2\sqrt3)$, trọng số $h/2$. Nhóm giải lại hệ phi tuyến bốn ẩn bằng
 SymPy \emph{không cần giả thiết đối xứng} và thu đúng nghiệm này.
 
+\paragraph{Hệ phương trình moment đầy đủ.} Trên $[0,h]$ (dời gốc về $x_i$), bốn ẩn
+$w_1,w_2,z_1,z_2$ phải thỏa bốn phương trình, mỗi phương trình ứng với một đơn thức:
+\begin{align*}
+w_1 + w_2 &= h, & w_1 z_1 + w_2 z_2 &= \tfrac{h^2}{2},\\
+w_1 z_1^2 + w_2 z_2^2 &= \tfrac{h^3}{3}, & w_1 z_1^3 + w_2 z_2^3 &= \tfrac{h^4}{4}.
+\end{align*}
+Đây là hệ phi tuyến vì ẩn $z_j$ xuất hiện dưới dạng lũy thừa nhân với ẩn $w_j$. SymPy
+trả về đúng hai nghiệm, chỉ khác nhau ở thứ tự hai nút; nghiệm có $z_1<z_2$ là
+$z_{1,2} = h/2 \mp h/(2\sqrt3)$, $w_1=w_2=h/2$. Thay vào đơn thức tiếp theo $x^4$:
+tích phân thật là $h^5/5$, công thức cho $h^5/5 - h^5/180$, nên sai số đúng bằng $h^5/180$.
+Điều này cho thấy precision bằng 3 chứ không cao hơn, và cũng là cơ sở để tính hằng số
+$K$ ở mục~\ref{sec:err}.
+
+Cách giải trực tiếp này chỉ khả thi với $n$ nhỏ: với $n$ điểm, hệ có $2n$ phương trình
+phi tuyến bậc đến $2n-1$, nghiệm số rất nhạy với điểm xuất phát. Đây là lý do mục~\ref{sec:gw}
+dùng thuật toán Golub--Welsch thay cho giải hệ.
+
 \subsection{Giới hạn precision $2n-1$}
 
 \begin{proposition}
@@ -128,7 +145,7 @@ Chọn nút là nghiệm của đa thức Legendre $P_n$. Với đa thức $f$ b
 $f = qP_n + r$ với $\deg q, \deg r < n$. Do tính trực giao, $\int_{-1}^1 qP_n\,dx = 0$;
 công thức cũng cho 0 vì $P_n(z_j)=0$. Phần $r$ được tính đúng nhờ trọng số nội suy.
 
-\subsection{Công thức sai số}
+\subsection{Công thức sai số}\label{sec:err}
 
 \begin{theorem}[Định lý 6.5 của sách]
 Nếu $f \in C^{2n}[x_i,x_{i+1}]$ thì sai số của công thức Gauss $n$ điểm trên đoạn độ dài $h$ là
@@ -166,7 +183,7 @@ $n$ & Sai số thật & Cận dưới & Cận trên\\\midrule
 \end{tabular}
 \end{table}
 
-\section{Thuật toán Golub--Welsch}
+\section{Thuật toán Golub--Welsch}\label{sec:gw}
 
 Thay vì giải hệ phi tuyến $2n$ ẩn, việc tìm nút được đưa về bài toán trị riêng
 (mục 6.4.4 và Bài tập 4.22):
@@ -203,10 +220,59 @@ $n$ & Sai khác nút & Sai khác trọng số & Precision đo được & $2n-1$\
 \end{table}
 
 Với $n \ge 32$ phép đo precision không còn tin cậy: sai số thật với $x^{2n}$ giảm cỡ
-$4^{-n}$, dưới ngưỡng $10^{-11}$. Nhóm tái hiện được Ví dụ 1 mục 6.4.3
-($I_{2G} = 6{,}3549$) và Bảng 6.6 đến 3 chữ số với $n=1..7$.
+$4^{-n}$, dưới ngưỡng $10^{-11}$.
+
+\paragraph{Tái hiện kết quả của sách.} Ví dụ 1 mục 6.4.3 (Gauss 2 điểm hợp, 2 đoạn con, cho
+$\int_0^1 e^{3x}dx$) cho $I_{2G} = 6{,}3549$, trùng sách. Bảng~\ref{tab:66} tái hiện Bảng 6.6:
+sai số Gauss $n$ điểm trên toàn đoạn và sai số Simpson hợp dùng cùng $n$ lần tính hàm.
+
+\begin{table}[H]\centering\small
+\caption{Tái hiện Bảng 6.6 của sách, $\int_0^1 e^{3x}\,dx$. Simpson cần số lần tính hàm lẻ nên chỉ có ở $n$ lẻ.}
+\label{tab:66}
+\begin{tabular}{ccc}\toprule
+$n$ (số lần tính hàm) & Sai số Gauss $n$ điểm & Sai số Simpson hợp\\\midrule
+1 & $1{,}88$ & --\\
+2 & $9{,}18\e{-2}$ & --\\
+3 & $1{,}74\e{-3}$ & $1{,}40\e{-1}$\\
+4 & $1{,}75\e{-5}$ & --\\
+5 & $1{,}09\e{-7}$ & $1{,}05\e{-2}$\\
+6 & $4{,}66\e{-10}$ & --\\
+7 & $1{,}44\e{-12}$ & $2{,}14\e{-3}$\\
+8 & $1{,}78\e{-15}$ & --\\
+9 & $1{,}78\e{-15}$ & $6{,}87\e{-4}$\\\bottomrule
+\end{tabular}
+\end{table}
+
+Với $n = 1..7$ các giá trị trùng sách đến 3 chữ số. Từ $n = 8$, sai số Gauss dừng ở mức
+$10^{-15}$: đây là giới hạn làm tròn của số thực 64 bit, không còn là sai số phương pháp.
+Cùng 9 lần tính hàm, Gauss chính xác hơn Simpson khoảng $10^{11}$ lần.
 
 \section{Thí nghiệm: ngân sách 16 lần tính hàm}
+
+\subsection{Thiết lập}
+
+\paragraph{Hàm thử và giá trị đúng.} Hai tích phân chính đều trên $[0,1]$ và có giá trị
+đúng dạng đóng, nên sai số đo được là sai số thật chứ không phải so với một xấp xỉ khác:
+\[
+\int_0^1 e^{3x}\,dx = \frac{e^3-1}{3}, \qquad
+\int_0^1 |x-0{,}37|\,dx = \frac{0{,}37^2 + 0{,}63^2}{2} = 0{,}2669.
+\]
+Hai hàm mở rộng ở mục~\ref{sec:ext} cũng có giá trị đúng dạng đóng:
+$\int_{-1}^1 \frac{dx}{1+25x^2} = \tfrac{2}{5}\arctan 5$ và $\int_0^1 \sqrt{x}\,dx = \tfrac23$.
+
+\paragraph{Cách tính chi phí.} Chi phí của một phương án là tổng số lần gọi $f$. Gauss $n$
+điểm trên $m$ đoạn con bằng nhau tốn đúng $n \times m$ lần; nút của hai đoạn kề nhau không
+trùng nhau nên không có lần gọi nào được dùng chung. Năm phương án ở Bảng~\ref{tab:budget} là
+mọi cách phân tích $16 = n \times m$ với $n, m$ là lũy thừa của 2.
+
+\paragraph{Quét ngân sách.} Để thấy xu hướng chứ không chỉ một điểm $N=16$, nhóm quét $N$ từ
+1 đến 128. Với cách chia nhỏ, $n \in \{1,2,4,8\}$ cố định và $m = N/n$; với cách tăng số điểm,
+$m = 1$ và $n = N$. Độ dốc trên đồ thị log--log được ước lượng bằng hồi quy tuyến tính trên
+$16 \le N \le 128$, bỏ các điểm đã chạm làm tròn máy ($< 10^{-14}$).
+
+\paragraph{Vị trí điểm gãy ngẫu nhiên.} Để kết luận về hàm gãy không phụ thuộc một vị trí
+cụ thể, nhóm lặp lại thí nghiệm với $|x-c|$ cho 2000 giá trị $c$ lấy ngẫu nhiên đều trên
+$(0,1)$, hạt giống cố định để chạy lại cho cùng kết quả. Mọi phép tính dùng số thực 64 bit.
 
 \subsection{Kết quả}
 
@@ -224,7 +290,8 @@ C & $2\times8$  & $2{,}9\e{-5}$  & $2{,}5\e{-5}$\\
 \end{table}
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{fig1_budget_sweep.png}
+\includegraphics[width=0.49\linewidth]{sweep_exp.png}\hfill
+\includegraphics[width=0.49\linewidth]{sweep_kink.png}
 \caption{Sai số theo số lần tính hàm. Trái: $e^{3x}$. Phải: $|x-0{,}37|$. Đường chấm dọc: ngân sách 16.}
 \label{fig:sweep}
 \end{figure}
@@ -248,8 +315,55 @@ Với $|x-0{,}37|$, mọi đường chồng lên nhau và nhấp nhô, độ d�
   0,37, nên sai số $=(0{,}375-0{,}37)^2 = 2{,}5\e{-5}$. C thắng tại $c=0{,}37$ chỉ vì 0,37 sát mép $3/8$.
 \end{itemize}
 
+\subsection{Phân tích sai số khi hàm có điểm gãy}\label{sec:kinkan}
+
+Phần này chứng minh hai nhận xét trên. Xét một đoạn con $[\ell, r]$ độ dài $h$ chứa điểm
+gãy $c$, và một công thức Gauss có trọng số dương, tổng trọng số bằng $h$, đúng với mọi
+hàm bậc nhất. Viết
+\[
+|x-c| = (c - x) + 2\,g(x), \qquad g(x) = \max(x - c,\, 0).
+\]
+Phần $(c-x)$ là hàm bậc nhất nên công thức tính đúng. Do đó toàn bộ sai số đến từ $g$:
+\begin{equation}\label{eq:kinkerr}
+E = 2\Bigl(\int_\ell^r g\,dx - \sum_j w_j\, g(z_j)\Bigr).
+\end{equation}
+
+\begin{proposition}\label{prop:d2}
+Nếu mọi nút $z_j$ của đoạn con nằm bên trái $c$ thì $E = (r-c)^2$. Trường hợp đối xứng
+(mọi nút bên phải) cho $E = (c-\ell)^2$.
+\end{proposition}
+\begin{proof}
+Khi mọi $z_j < c$ thì $g(z_j) = 0$, nên tổng trong \eqref{eq:kinkerr} bằng 0. Còn
+$\int_\ell^r g\,dx = \int_c^r (x-c)\,dx = (r-c)^2/2$. Thay vào \eqref{eq:kinkerr} được
+$E = (r-c)^2$.
+\end{proof}
+
+Kiểm chứng số: phương án C (đoạn $[0{,}25;\,0{,}375]$, nút $0{,}276$ và $0{,}349$) và phương án
+$1\times16$ (đoạn $[0{,}3125;\,0{,}375]$, nút $0{,}344$) đều có mọi nút bên trái 0,37, nên mệnh đề
+dự đoán sai số $(0{,}375-0{,}37)^2 = 2{,}5\e{-5}$ cho cả hai. Cả hai giá trị đo được trong
+Bảng~\ref{tab:budget} đều đúng bằng con số này. Đó cũng là lý do hai phương án khác nhau lại
+cho cùng một sai số.
+
+\begin{proposition}\label{prop:h2}
+Trong mọi trường hợp, $|E| \le 2h^2$. Vì vậy với $n$ điểm trên mỗi đoạn con và ngân sách $N$,
+sai số tổng là $O(h^2) = O(N^{-2})$, \emph{không phụ thuộc} $n$.
+\end{proposition}
+\begin{proof}
+Cả hai số hạng trong ngoặc ở \eqref{eq:kinkerr} đều không âm: $0 \le \int g \le h^2/2$ vì
+$0 \le g \le h$ trên đoạn dài $h$ và $g$ chỉ dương trên một phần đoạn; $0 \le \sum_j w_j g(z_j)
+\le h \cdot h$ vì trọng số dương có tổng $h$. Hiệu của hai số không âm có trị tuyệt đối không vượt số
+lớn hơn, nên $|E| \le 2h^2$. Mọi đoạn con khác không chứa $c$ có sai số bằng 0, nên sai số tổng
+chính là $E$. Với $n$ điểm mỗi đoạn, $h = n/N$, suy ra $O(N^{-2})$.
+\end{proof}
+
+Mệnh đề~\ref{prop:h2} giải thích vì sao trong Hình~\ref{fig:sweep} (phải) mọi đường đều có độ
+dốc khoảng $-2$: tăng số điểm trên mỗi đoạn không giúp được gì, vì độ chính xác bậc cao bị lãng
+phí trên những đoạn mà hàm vốn là đường thẳng. Mệnh đề~\ref{prop:d2} giải thích vì sao sai số
+nhấp nhô mạnh theo vị trí $c$: nó phụ thuộc $c$ nằm ở đâu so với nút và mép đoạn, một yếu tố
+gần như ngẫu nhiên đối với người dùng.
+
 \begin{figure}[H]\centering
-\includegraphics[width=0.8\linewidth]{fig3_kink_location.png}
+\includegraphics[width=0.8\linewidth]{kink_location.png}
 \caption{Sai số (16 lần tính hàm) khi dịch điểm gãy $c$ của $|x-c|$. Đường chấm: $c = 0{,}37$.}
 \label{fig:kink}
 \end{figure}
@@ -272,7 +386,7 @@ $1\times16$    & $3{,}2\e{-4}$ & $2{,}4\e{-4}$ & $9{,}7\e{-4}$\\\bottomrule
 \end{table}
 
 \begin{figure}[H]\centering
-\includegraphics[width=0.7\linewidth]{fig4_kink_average.png}
+\includegraphics[width=0.62\linewidth]{kink_average.png}
 \caption{Sai số trung bình theo $c$: mọi chiến lược nằm trên cùng đường $N^{-2}$.}
 \label{fig:avg}
 \end{figure}
@@ -292,7 +406,30 @@ Gauss 8 điểm trên mỗi bên & 16 & $1{,}7\e{-16}$\\\bottomrule
 \end{tabular}
 \end{table}
 
-\section{Mở rộng}
+\section{Mở rộng}\label{sec:ext}
+
+Bảng~\ref{tab:slopes} tổng hợp độ dốc đo được cho cả bốn hàm thử. Cùng một ngân sách, thứ tự
+thắng thua thay đổi theo \emph{loại} và \emph{vị trí} chỗ kém trơn của hàm.
+
+\begin{table}[H]\centering\small
+\caption{Độ dốc log--log của sai số theo $N$, ước lượng trên $16 \le N \le 128$. ``Mũ'': sai
+số giảm theo hàm mũ và chạm làm tròn máy trước $N = 16$, nên không ước lượng được độ dốc.}
+\label{tab:slopes}
+\begin{tabular}{lccccc}\toprule
+Hàm & 1 điểm/đoạn & 2 điểm/đoạn & 4 điểm/đoạn & 8 điểm/đoạn & Tăng số điểm\\\midrule
+$e^{3x}$ & $-2{,}00$ & $-4{,}00$ & $-8{,}03$ & làm tròn & Mũ\\
+$|x-0{,}37|$ & $-1{,}89$ & $-1{,}78$ & $-2{,}61$ & $-2{,}56$ & $-1{,}82$\\
+$\sqrt{x}$ & $-1{,}47$ & $-1{,}50$ & $-1{,}50$ & $-1{,}50$ & $-2{,}97$\\
+$1/(1+25x^2)$ & $-1{,}97$ & $-7{,}90^{*}$ & $-9{,}35^{*}$ & $-11{,}28^{*}$ & $-16{,}53$\\\bottomrule
+\end{tabular}
+
+\smallskip
+{\footnotesize $^{*}$ Chưa vào vùng tiệm cận trong khoảng $N$ đã quét, nên không so trực tiếp với lý thuyết.}
+\end{table}
+
+Với $|x-0{,}37|$ các độ dốc dao động quanh $-2$ do sai số nhấp nhô theo vị trí nút
+(Mệnh đề~\ref{prop:d2}); trung bình theo $c$ ở Hình~\ref{fig:avg} cho đúng $-2$, khớp
+Mệnh đề~\ref{prop:h2}.
 
 \begin{table}[H]\centering\small
 \caption{Vị trí chỗ kém trơn quyết định phương án thắng (độ dốc đo trên $N=16..128$).}
@@ -306,9 +443,53 @@ $|x-c|$, $[0,1]$ & Gãy bên trong & Không ai (trừ khi chia tại $c$) & $\ap
 \end{table}
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{fig2_extra_functions.png}
-\caption{Hàm Runge (trái) và $\sqrt{x}$ (phải). Nút Gauss dồn dày về hai mút nên xử lý kỳ dị tại mút tốt hơn lưới đều.}
+\includegraphics[width=0.49\linewidth]{sweep_runge.png}\hfill
+\includegraphics[width=0.49\linewidth]{sweep_sqrt.png}
+\caption{Hàm Runge (trái) và $\sqrt{x}$ (phải). Cam: tăng số điểm; xanh: chia nhỏ với 1, 2, 4, 8 điểm mỗi đoạn.}
 \end{figure}
+
+\paragraph{Hàm Runge.} $1/(1+25x^2)$ khả vi vô hạn trên trục thực nên Định lý 6.5 vẫn áp dụng,
+nhưng đạo hàm cấp $2n$ của nó tăng rất nhanh theo $n$. Nguyên nhân là hàm có hai cực ở
+$\pm i/5$, rất gần đoạn $[-1,1]$ trong mặt phẳng phức. Tốc độ hội tụ hàm mũ của Gauss phụ thuộc
+khoảng cách từ đoạn tích phân đến kỳ dị gần nhất: kỳ dị càng gần, tốc độ càng chậm. Thực nghiệm
+cho thấy với $N$ nhỏ, chia nhỏ tốt hơn; khoảng từ $N \approx 30$, tăng số điểm vượt lên và chạm
+làm tròn máy quanh $N \approx 90$. Đây chính là nhận xét cuối mục 6.4.4 của sách: Gauss nhiều
+điểm không phải lúc nào cũng thắng với $N$ vừa phải.
+
+\paragraph{Căn bậc hai.} $\sqrt{x}$ có đạo hàm vô hạn tại mút $0$, nên cũng không thỏa Định lý
+6.5. Khác với $|x-0{,}37|$, chỗ kém trơn ở \emph{mút} đoạn. Nút Gauss $n$ điểm dồn dày về hai
+mút: khoảng cách từ mút đến nút gần nhất chỉ cỡ $1/n^2$. Vì vậy công thức nhiều điểm ``nhìn''
+vùng gần 0 rất kỹ và đạt độ dốc khoảng $-3$, trong khi mọi cách chia đều chỉ đạt khoảng $-1{,}5$,
+bị chặn bởi đoạn con đầu tiên. Kết hợp với phân tích ở mục trước: \emph{vị trí} chỗ kém trơn,
+không chỉ việc hàm có trơn hay không, quyết định phương án thắng.
+
+\section{Thảo luận}
+
+\paragraph{Giới hạn làm tròn.} Với hàm trơn, Gauss nhiều điểm nhanh chóng chạm mức
+$10^{-15}$ (khoảng 8 điểm cho $e^{3x}$). Sau đó tăng thêm điểm không cải thiện, thậm chí sai
+số dao động nhẹ do cộng dồn làm tròn. Trong thực tế, ngân sách 16 lần là dư thừa cho hàm
+này; con số có ý nghĩa là số lần tính hàm cần để đạt độ chính xác yêu cầu.
+
+\paragraph{Nhận biết chỗ kém trơn.} Kết quả quan trọng nhất là việc đặt ranh giới đoạn con
+đúng chỗ hàm mất độ trơn quan trọng hơn việc chọn nhiều điểm hay chia nhỏ. Trong ứng dụng,
+chỗ gãy thường biết trước từ công thức: hàm từng khúc, trị tuyệt đối, $\max$ hoặc $\min$, hệ
+số vật liệu thay đổi tại mặt phân cách. Khi đó chỉ cần tách tích phân tại các điểm này rồi
+dùng Gauss nhiều điểm trên từng khúc trơn.
+
+\paragraph{Kỳ dị tại mút.} Với $\sqrt{x}$ có cách tốt hơn cả hai phương án: đổi biến $x = t^2$
+biến tích phân thành $\int_0^1 2t^2\,dt$, một đa thức bậc 2, nên Gauss 2 điểm đã cho kết quả
+chính xác. Ý tưởng chung là biến đổi bài toán để hàm dưới dấu tích phân trở lại trơn, rồi mới
+áp dụng Gauss.
+
+\paragraph{Khi không biết chỗ gãy.} Nếu vị trí kém trơn không biết trước, cần một thuật toán
+tự phát hiện: ước lượng sai số trên từng đoạn con và chỉ chia nhỏ những đoạn có sai số lớn.
+Đó là cầu phương thích nghi ở mục 6.6 của sách. Phân tích sai số khi hàm có điểm gãy (mục~\ref{sec:kinkan}) cho thấy vì sao cách này
+hiệu quả: sai số tập trung tại vài đoạn con, nên chia đều mọi nơi là lãng phí.
+
+\paragraph{Hướng mở rộng.} Bài chưa so với Clenshaw--Curtis (precision $n-1$ nhưng nút dễ
+tính và lồng nhau, được nhắc cuối mục 6.4.4) và Gauss--Kronrod (cho phép ước lượng sai số mà
+không tốn thêm nhiều lần tính hàm). Cả hai là bước tự nhiên tiếp theo nếu muốn xây dựng một
+bộ cầu phương thích nghi.
 
 \section{Kết luận}
 
@@ -326,6 +507,18 @@ Clenshaw--Curtis, và đánh giá trên 4 hàm thử nên kết luận mang tín
 
 \paragraph{Mã nguồn.} \url{https://github.com/QuocKhanhLuong/ScientificComputing}
 
+\section*{Phân công}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lp{10cm}}\toprule
+Thành viên & Phụ trách\\\midrule
+Lương Quốc Khánh & Thí nghiệm ngân sách 16 lần tính hàm, phân tích điểm gãy, hình, tổng hợp báo cáo\\
+Nguyễn Bình An & Dẫn nhập, precision, suy ra Gauss 1--2 điểm\\
+Đặng Kim Ngân & Giới hạn $2n-1$, Định lý 6.5, kiểm chứng hằng số và biên sai số\\
+Nguyễn Minh Quân & Thuật toán Golub--Welsch, kiểm chứng code, tái hiện Bảng 6.6, hàm mở rộng\\\bottomrule
+\end{tabular}
+\end{table}
+
 \begin{thebibliography}{9}
 \bibitem{holmes} M.\,H.~Holmes, \emph{Introduction to Scientific Computing and Data Analysis}, Springer, 2016.
 \bibitem{gw} G.\,H.~Golub, J.\,H.~Welsch, Calculation of Gauss quadrature rules,
@@ -333,5 +526,51 @@ Clenshaw--Curtis, và đánh giá trên 4 hàm thử nên kết luận mang tín
 \bibitem{trefethen} L.\,N.~Trefethen, Is Gauss quadrature better than Clenshaw--Curtis?,
   \emph{SIAM Review} 50(1), 2008, 67--87.
 \end{thebibliography}
+
+\appendix
+\section{Mã nguồn chính}
+
+Toàn bộ mã nằm trong kho \texttt{QuocKhanhLuong/ScientificComputing}. Dưới đây là hai hàm cốt
+lõi trong \texttt{gauss.py}: sinh nút và trọng số bằng Golub--Welsch, và công thức Gauss hợp
+trên các đoạn con cho trước.
+
+\begin{lstlisting}[language=Python]
+import numpy as np
+
+def golub_welsch(n):
+    """Nut va trong so Gauss-Legendre n diem tren [-1, 1]."""
+    if n == 1:
+        return np.array([0.0]), np.array([2.0])
+    i = np.arange(1, n)
+    c = i / np.sqrt((2*i - 1) * (2*i + 1))     # duong cheo phu
+    J = np.diag(c, 1) + np.diag(c, -1)         # ma tran Jacobi doi xung
+    lam, V = np.linalg.eigh(J)                 # tri rieng = nut
+    w = 2.0 * V[0, :]**2                       # trong so
+    return lam, w
+
+def gauss_on_edges(f, edges, n_points):
+    """Gauss n_points diem tren moi doan [edges[k], edges[k+1]].
+    Tra ve (gia tri xap xi, so lan tinh ham)."""
+    lam, w = golub_welsch(n_points)
+    total, evals = 0.0, 0
+    for a, b in zip(edges[:-1], edges[1:]):
+        z = 0.5*(b + a) + 0.5*(b - a)*lam
+        total += 0.5*(b - a) * np.dot(w, f(z))
+        evals += n_points
+    return total, evals
+
+def composite_gauss(f, a, b, n_points, n_sub):
+    """n_sub doan bang nhau, moi doan n_points diem."""
+    return gauss_on_edges(f, np.linspace(a, b, n_sub + 1), n_points)
+
+# Vi du: phuong an C va cach dat diem chia tai 0,37
+f = lambda x: np.abs(x - 0.37)
+exact = (0.37**2 + 0.63**2) / 2
+print(abs(composite_gauss(f, 0, 1, 2, 8)[0] - exact))      # 2.5e-05
+print(abs(gauss_on_edges(f, [0, 0.37, 1], 1)[0] - exact))  # 0.0
+\end{lstlisting}
+
+Chạy lại toàn bộ kết quả: \texttt{python3 test\_gauss.py}, \texttt{python3 derive.py},
+\texttt{python3 experiments.py} (bảng và số liệu), \texttt{python3 plots\_slides.py} (hình).
 
 \end{document}

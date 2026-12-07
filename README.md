@@ -10,7 +10,7 @@ Mục 6.4 *Methods Based on Precision*, M. H. Holmes, *Introduction to Scientifi
 | Đặng Kim Ngân | 20225751 |
 | Nguyễn Minh Quân | 20235814 |
 
-Bản báo cáo LaTeX: [`report/report.tex`](report/report.tex) · PDF: [`report/report.pdf`](report/report.pdf)
+Bản báo cáo LaTeX (10 trang, có thêm chứng minh sai số khi hàm có điểm gãy, thảo luận và phụ lục mã nguồn): [`report/report.tex`](report/report.tex) · PDF: [`report/report.pdf`](report/report.pdf)
 
 ---
 
@@ -212,7 +212,8 @@ Lấy 2000 vị trí $c$ ngẫu nhiên đều trên $(0,1)$:
 | `derive.py` | SymPy suy ra Gauss 1–2 điểm, hằng số $K$, minh họa giới hạn $2n-1$ |
 | `experiments.py` | Mọi bảng và hình, ghi ra `results/` |
 | `test_gauss.py` | Kiểm tra tự động |
-| `report/` | Báo cáo LaTeX và PDF |
+| `plots_slides.py` | Vẽ bộ hình dùng cho slide và báo cáo, ghi ra `results/slides/` |
+| `report/` | Báo cáo LaTeX và PDF (10 trang) |
 
 ```bash
 pip install -r requirements.txt
